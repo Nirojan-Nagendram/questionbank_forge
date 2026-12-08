@@ -19,12 +19,25 @@ def collect_text(page, config):
         for w in page_words
         if config["header cutoff"] <= w[1] < page.rect.height - config["footer cutoff"]
     ]
+    # NEED TO CLAMP BASED ON SIZE TO AVOID BACKGROUNDS
+    # x0, y0, x1, y1 = im["bbox"]
+    images = [
+        im
+        for im in page.get_image_info()
+        if im["bbox"][1] <= page.rect.height - config["footer cutoff"]
+    ]
+    # a pymupdf.Rect: r.x0, r.y0, r.x1, r.y1
+    drawings = [
+        d
+        for d in page.get_drawings()
+        if config["header cutoff"] <= d["rect"].y0 - config["footer cutoff"]
+    ]
     line_texts = []
     line_y0s = []
     for line_text, line_words in group_line(page_words):
         line_texts.append(line_text)
         line_y0s.append(min(w[1] for w in line_words))
-    return words, line_texts, line_y0s
+    return words, images, drawings, line_texts, line_y0s
 
 
 def detect_question(info: tuple, pattern):
@@ -61,22 +74,61 @@ def format_data(regions):
     return all_pieces
 
 
+def highest_point_in_line(words, images, drawings, y):
+    # Finds the highest point within the line.
+    # x0, y0, x1, y1, *_
+    word_rect = [w[:4] for w in words if w[1] < y and w[3] >= y - 2]
+    image_rect = [
+        im["bbox"] for im in images if im["bbox"][1] < y and im["bbox"][3] >= y - 2
+    ]
+    # a pymupdf.Rect: r.x0, r.y0, r.x1, r.y1
+    drawing_rect = [
+        tuple(d["rect"]) for d in drawings if d["rect"].y0 < y and d["rect"].y1 >= y - 2
+    ]
+    rect = word_rect + image_rect + drawing_rect
+    # need to clamp down based on previous question limit.
+    new_y = min((r[1] for r in rect), default=y)
+    return new_y
+
+
+def label_height_scanner(doc, config, paper_info):
+    """Takes current information from page and adjusts height of question y0
+    if there is a picture/text from the question that is higher than
+    label"""
+    # output
+    adjusted_info = []
+    for page in paper_info:
+        page_idx, detected, top, bot, words, images, drawings = page
+
+        # temp per page
+        adjusted_page = []
+        for question in detected:
+            label, y = question
+            # change y based on image or slightly above label (fraction)
+            new_y = highest_point_in_line(words, images, drawings, y)
+            adjusted_page.append((label, new_y))
+        # change new top and bot for an image.
+        adjusted_info.append((page_idx, adjusted_page, top, bot))
+    return adjusted_info
+
+
 def question_finder(doc, config):
-    page_info = []
+    paper_info = []
     for page_idx, page in enumerate(doc):  # inside page
         # x0, y0, x1, y1, text, block_no, line_no, word_no = w
         if config["SKIP_PAGE_ONE"] and page_idx == 0:
             continue
         # Only words between the header and footer cutoffs count, otherwise
         # top_word lands in the header and questions swallow it.
-        words, line_texts, line_y0s = collect_text(page, config)
+        words, images, drawings, line_texts, line_y0s = collect_text(page, config)
+
         if words:
             top_word = min(w[1] for w in words)  # top word y0
             bottom_word = max(w[3] for w in words)  # bottom word y1
 
         if config["LAST_PAGE_FOOTER"] and page_idx + 1 == len(doc):
             bottom_word = find_footer_limit(page, config, bottom_word)
-        page_info.append(
+        paper_info.append(
             (
                 page_idx,
                 detect_question(
@@ -84,9 +136,18 @@ def question_finder(doc, config):
                 ),
                 top_word,
                 bottom_word,
+                words,
+                images,
+                drawings,
             )
         )
-    return page_info
+    # print(paper_info)
+    adjusted_paper_info = label_height_scanner(doc, config, paper_info)
+    # Need to add a check for info around the label line for
+    # fractions and other things that go above the
+    # y0 of the label
+    # need to scan find any bits higher and replace value for line_y0
+    return adjusted_paper_info
 
 
 def allow_sequential_only(page_records, condition: list):
@@ -127,7 +188,6 @@ def region_calculator(page_records, config):
     # output lists
     numbers = []
     regions = []
-
     # temp variables
     current_region = []  # text start, page number(s), y start(s), y end(s)
     open_quest = None

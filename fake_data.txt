@@ -35,3 +35,17 @@ fake_data = [
     # Q11 starts mid-page so it has real height down to bottom
     (7, [("12.", 400.0)], 40.0, 740.0),
 ]
+
+"""fake = SimpleNamespace(
+    number=["1.", "2.", "3.", "4.", "5."],
+    text=[
+        "1. Work out 3+4 2. ",
+        "work out ",
+        "3. work out",
+        "4. work out 5. ",
+        " work out",
+    ],
+    question_marker=".",
+    # (page, y_start, y_end)
+    regions=[(0, 0, 2), (0, 2, 4)],
+)"""

@@ -90,3 +90,9 @@ A dated log of how Questionbank Forge was built. See the [README](README.md) for
 - Added an automatic reset to the sequential rule for when a worksheet restarts its question numbering.
 - Removed the need to pass the open document into the splitter.
 - Added `fake_data.txt`, a small set of made-up page records. It lets the sequential rule and the region calculation be tested without a real worksheet.
+- Found that parts of a question, such as the text and vector drawings that make up a fraction, can sit above the question number and be cut off.
+
+08/12:
+- Added per-page collection of images and vector drawings, so that question boundaries are no longer based on text alone.
+- Added a check for words, images and drawings that start above a question number and overlap its line, to reduce the number of questions being cut off.
+- The start of each question is now moved up to the highest of these items.
