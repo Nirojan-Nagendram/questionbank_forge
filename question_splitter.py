@@ -4,40 +4,12 @@ from pprint import pprint
 
 from utility import DIGIT
 from models import Question, Open_question
-from helpers import find_footer_limit, strip_chain, group_line
+from helpers import find_footer_limit, strip_chain, collect_info
 
 WRITE = False
 
 if WRITE:
     open("output.txt", "w", encoding="utf8").close()
-
-
-def collect_text(page, config):
-    page_words = page.get_text("words")
-    words = [
-        w
-        for w in page_words
-        if config["header cutoff"] <= w[1] < page.rect.height - config["footer cutoff"]
-    ]
-    # NEED TO CLAMP BASED ON SIZE TO AVOID BACKGROUNDS
-    # x0, y0, x1, y1 = im["bbox"]
-    images = [
-        im
-        for im in page.get_image_info()
-        if im["bbox"][1] <= page.rect.height - config["footer cutoff"]
-    ]
-    # a pymupdf.Rect: r.x0, r.y0, r.x1, r.y1
-    drawings = [
-        d
-        for d in page.get_drawings()
-        if config["header cutoff"] <= d["rect"].y0 - config["footer cutoff"]
-    ]
-    line_texts = []
-    line_y0s = []
-    for line_text, line_words in group_line(page_words):
-        line_texts.append(line_text)
-        line_y0s.append(min(w[1] for w in line_words))
-    return words, images, drawings, line_texts, line_y0s
 
 
 def detect_question(info: tuple, pattern):
@@ -77,17 +49,21 @@ def format_data(regions):
 def highest_point_in_line(words, images, drawings, y):
     # Finds the highest point within the line.
     # x0, y0, x1, y1, *_
-    word_rect = [w[:4] for w in words if w[1] < y and w[3] >= y - 2]
-    image_rect = [
-        im["bbox"] for im in images if im["bbox"][1] < y and im["bbox"][3] >= y - 2
-    ]
+    # checks if top of word/image/vector is above y and if bottom of word is below y
+    word_rect = [w[:4] for w in words]
+    image_rect = [im["bbox"] for im in images]
     # a pymupdf.Rect: r.x0, r.y0, r.x1, r.y1
-    drawing_rect = [
-        tuple(d["rect"]) for d in drawings if d["rect"].y0 < y and d["rect"].y1 >= y - 2
-    ]
-    rect = word_rect + image_rect + drawing_rect
-    # need to clamp down based on previous question limit.
-    new_y = min((r[1] for r in rect), default=y)
+    drawing_rect = [tuple(d["rect"]) for d in drawings]
+    all_rect = word_rect + image_rect + drawing_rect
+    # Checks for any questions that start above the numbering and ends below it.
+    touching = [r for r in all_rect if r[1] < y and r[3] >= y]
+    # all content that finishes above new question(floor of previous question)
+    above = [r for r in all_rect if r[3] < y]
+
+    highest = min((r[1] for r in touching), default=y)
+    floor = max((r[3] for r in above), default=0)
+    # Only takes the lowest point (max y) so end of previous q or above current.
+    new_y = max(highest, floor)
     return new_y
 
 
@@ -120,11 +96,13 @@ def question_finder(doc, config):
             continue
         # Only words between the header and footer cutoffs count, otherwise
         # top_word lands in the header and questions swallow it.
-        words, images, drawings, line_texts, line_y0s = collect_text(page, config)
+        words, images, drawings, line_texts, line_y0s = collect_info(page, config)
 
         if words:
-            top_word = min(w[1] for w in words)  # top word y0
-            bottom_word = max(w[3] for w in words)  # bottom word y1
+            # top word/image y0
+            top_word = min([w[1] for w in words] + [im["bbox"][1] for im in images])
+            # bottom word/image y1
+            bottom_word = max([w[3] for w in words] + [im["bbox"][3] for im in images])
 
         if config["LAST_PAGE_FOOTER"] and page_idx + 1 == len(doc):
             bottom_word = find_footer_limit(page, config, bottom_word)
@@ -250,6 +228,7 @@ def split_text(doc, data):
 
 def run_splitter(doc, config):
     paper_info = question_finder(doc, config)
+    # print(paper_info)
     # returns [page_idx, (questions details), top word, bottom word]
     sequential_info = allow_sequential_only(paper_info, [DIGIT])
     data = region_calculator(sequential_info, config)

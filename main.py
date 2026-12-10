@@ -46,21 +46,22 @@ def save_to_db():
     .rglob checks every folder, subfolder
     *.pdf, * is any character.
     pdf.part = tuple of all folders """
-reports = []
-reset_report()
-for name, cfg in SOURCES.items():
-    for pdf in Path(cfg["root"]).rglob("*.pdf"):
+if __name__ == "__main__":
+    reports = []
+    reset_report()
+    for name, cfg in SOURCES.items():
+        for pdf in Path(cfg["root"]).rglob("*.pdf"):
 
-        """ANSWERS ARE STILL JUST PICTURES so skip them"""
-        if "answers" in pdf.parts or not cfg["enabled"]:
-            continue
+            """ANSWERS ARE STILL JUST PICTURES so skip them"""
+            if "answers" in pdf.parts or not cfg["enabled"]:
+                continue
 
-        else:
-            document = pymupdf.open(pdf)
-            print(f"\n{pdf}")
-            question_list, current_report = run_on_paper(pdf, document, cfg)
-            reports.append(current_report)
-            for q in question_list:
-                # print(q)pdf_p
-                pass
-            save_to_db()
+            else:
+                document = pymupdf.open(pdf)
+                print(f"\n{pdf}")
+                question_list, current_report = run_on_paper(pdf, document, cfg)
+                reports.append(current_report)
+                for q in question_list:
+                    # print(q)pdf_p
+                    pass
+                save_to_db()

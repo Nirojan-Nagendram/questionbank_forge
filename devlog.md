@@ -96,3 +96,13 @@ A dated log of how Questionbank Forge was built. See the [README](README.md) for
 - Added per-page collection of images and vector drawings, so that question boundaries are no longer based on text alone.
 - Added a check for words, images and drawings that start above a question number and overlap its line, to reduce the number of questions being cut off.
 - The start of each question is now moved up to the highest of these items.
+
+09/12:
+- Added a filter for background images and drawings (those covering more than 80% of both the page width and height), so that they no longer affect question boundaries.
+- Fixed the recognition of question markers with a leading asterisk (such as `*Question 12:`) or leading spaces (such as `       14.`).
+- Added a "content above label" check to the validator, which flags questions with words in their region that end above the question number.
+- Fixed the clamping of a question's start, so that it can no longer extend into the content of the previous question. Removed a redundant second clamp that interfered with the check for content above the question number.
+- Removed a 2-point allowance that caused parts of some previous questions to be included.
+- Changed the top and bottom limits of each page to take images into account as well as words.
+- Unusually tall words (more than 1.5 times the median word height on the page) are now ignored when working out where a line starts.
+- Added an `if __name__ == "__main__":` guard to `main.py`, so that importing it no longer runs the whole pipeline.

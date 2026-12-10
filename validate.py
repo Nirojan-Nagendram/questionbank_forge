@@ -7,7 +7,7 @@ import logging
 import os
 from models import WorksheetReport
 from utility import pdf
-from helpers import find_footer_limit, strip_chain, group_line
+from helpers import find_footer_limit, strip_chain, group_line, collect_info
 
 logging.basicConfig(level=logging.DEBUG)
 validator_logger = logging.getLogger("validator")
@@ -217,6 +217,43 @@ def merged_question(name, get_texts, get_pattern):
     return check
 
 
+def content_above_label(name, doc, get_numbers, get_regions, cfg):
+    def check(r):
+        flags = []
+        regex = re.compile(cfg(r)["patterns"]["numbering"])
+        for number, pieces in zip(get_numbers(r), get_regions(r)):
+            page_idx, y0, y1 = pieces[0]  # the label is in the first piece
+            words, images, _, _, _ = collect_info(doc(r)[page_idx], cfg(r))
+
+            # y0 of the label line, found inside this question's region
+            label_y = min(
+                (
+                    min(w[1] for w in line_words)
+                    for text, line_words in group_line(words)
+                    if regex.search(text)
+                    and y0 - 1 <= min(w[1] for w in line_words) <= y1
+                ),
+                default=None,
+            )
+            if label_y is None:  # no label found
+                continue
+
+            above = [w[4] for w in words if w[1] >= y0 and w[3] < label_y]
+            if above:
+                flags.append(
+                    (
+                        name,
+                        (
+                            number,
+                            f"{len(above)} words end above the label, e.g. {above[:3]}",
+                        ),
+                    )
+                )
+        return flags
+
+    return check
+
+
 # Checks if there is any text in question object
 def empty_question(name, get_numbers, get_texts):
     def check(r):
@@ -257,6 +294,7 @@ FAILURE_MODES = {
     # Per-QUESTION checks
     "SPLIT QUESTION": "One question cut into multiple pieces",
     "MERGED QUESTION": "Multiple questions joined into one",
+    "CONTENT ABOVE LABEL": "Question took part of previous content",
     "EMPTY QUESTION": "Number found but no body content",
     "IMAGE CHECK": "Question has no unique image saved on disk",
     "NONE": "No known failures",
@@ -290,6 +328,13 @@ CHECKS = [
         "MERGED QUESTION",
         lambda r: r.texts,
         lambda r: r.config["patterns"]["numbering"],
+    ),
+    content_above_label(
+        "CONTENT ABOVE LABEL",
+        lambda r: r.document,
+        lambda r: r.numbers,
+        lambda r: r.regions,
+        lambda r: r.config,
     ),
     empty_question("EMPTY QUESTION", lambda r: r.numbers, lambda r: r.texts),
     image_check("IMAGE CHECK", lambda r: r.numbers, lambda r: r.paths),
@@ -356,8 +401,7 @@ def count_expected_no(document, config):
         if method == "marks":
             # Stripping marks needs words not line, so needs be turned into list of words
             marks_list[method] = [
-                strip_number([w for line in page for w in line.split()], [DIGIT])
-                for page in count_list[method]
+                strip_number(page, [DIGIT]) for page in count_list[method]
             ]
 
             quest_list["marks"] = marks_to_numbers(marks_list[method])
