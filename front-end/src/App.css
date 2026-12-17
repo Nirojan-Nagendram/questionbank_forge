@@ -1,0 +1,95 @@
+.app-wrapper {
+  display: flex;
+  flex-direction: column;
+  /* Stacks <h1> on top of .content-row */
+  height: 100vh;
+
+  button {
+    width: 200px;
+    align-self: center;
+    background-color: rgb(0, 204, 240);
+    border: 5px solid rgb(228, 7, 7);
+    font-size: 40px;
+    color: rgb(255, 255, 255);
+  }
+}
+
+.content-row {
+  display: flex;
+  flex-direction: row;
+  /* Puts .sidebar and .main-area side-by-side */
+  flex: 1;
+
+  select {
+    font-size: 50px;
+    width: 300px;
+    background-color: rgb(93, 255, 160);
+    font-size: 50px;
+    color: rgb(255, 255, 255);
+  }
+}
+
+.left-sidebar {
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Stacks the buttons vertically */
+  gap: 40px;
+  padding: 20px;
+  background-color: #000000;
+
+  input {
+    width: 100%;
+    font-size: 20px;
+    text-align: center;
+    background-color: black;
+    border: 2px solid red;
+    border-radius: 20px;
+  }
+}
+
+.main-area {
+  flex: 1;
+  padding: 30px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+
+  p {
+    font-size: 25px;
+    color: rgb(255, 255, 255);
+  }
+
+  select {
+    width: 400px;
+    font-size: 30px;
+  }
+}
+
+.checkbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.right-sidebar {
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  /* Stacks the buttons vertically */
+  gap: 40px;
+  padding: 20px;
+  background-color: #000000;
+}

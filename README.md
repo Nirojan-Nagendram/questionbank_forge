@@ -60,10 +60,11 @@ The dated log of how the project was built, with the decisions and bugs along th
 - `write_output` in `question_splitter.py` is broken and is not used. It should be fixed or removed.
 
 ## Future plans
+- Save classes (name, size and worksheet settings) against a teacher's username on the backend. They are currently only held in the page's state, so they are lost on refresh.
 - The splitter is not universal, so each new worksheet type needs its conditions adjusting.
 - Split the answer sheets per question too. They are handwritten images, so the text-based splitter cannot read them. The plan is to first try reusing the question regions on the answer PDF (which has the same layout), and to fall back to a vision model to find question numbers. Each answer image would then be linked to its question.
 - Add the label columns (board, level, topic and so on) to the SQL database. Questions are already stored, but without labels.
 - Use AI to label the questions automatically (topic, difficulty and so on) once the set of labels has been created.
 - Flag any question where the model's label disagrees with the label of the folder it came from.
-- Build a React front end for teachers to use from computers on a school-approved network.
-- Add filtering to the front end, so that teachers can narrow the question bank down by topic, difficulty or problem area and build custom worksheets from the results.
+- Connect the React front end to a backend, so that its filters (subject, level, topic) search the question bank and the chosen questions are built into a worksheet PDF. The Save, Print and Email buttons depend on this.
+- Host the front end for teachers to use from computers on a school-approved network.

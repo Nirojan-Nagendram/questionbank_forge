@@ -106,3 +106,13 @@ A dated log of how Questionbank Forge was built. See the [README](README.md) for
 - Changed the top and bottom limits of each page to take images into account as well as words.
 - Unusually tall words (more than 1.5 times the median word height on the page) are now ignored when working out where a line starts.
 - Added an `if __name__ == "__main__":` guard to `main.py`, so that importing it no longer runs the whole pipeline.
+
+15/12:
+- Built the skeleton of a React front end using Vite.
+- Added dropdowns and checkboxes for subject, qualification, level, topic and additional options. They are built from lists, so a new option is a one-line addition. The level and topic choices depend on the qualification chosen, and a Clear button resets everything.
+- Added classes. A class stores a name, a size and the current settings, and can be saved, selected (which refills the form) or deleted. Classes are only held in state for now, so they are lost on refresh.
+- Fixed the checkbox toggle, which stored a string instead of an array. A single `handleToggle(list, item, set)` now serves every list.
+- Moved the shared styling into `App.css` to keep the design consistent.
+- Added Save and Print buttons. They do nothing until the worksheet PDFs can be built.
+- Added a polite scraper (`scraper.py`) that checks `robots.txt`, waits between requests and logs each download, along with a local fake site to test it against. Both are experimental and git-ignored until functioning properly.
+
