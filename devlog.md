@@ -116,3 +116,12 @@ A dated log of how Questionbank Forge was built. See the [README](README.md) for
 - Added Save and Print buttons. They do nothing until the worksheet PDFs can be built.
 - Added a polite scraper (`scraper.py`) that checks `robots.txt`, waits between requests and logs each download, along with a local fake site to test it against. Both are experimental and git-ignored until functioning properly.
 
+
+18/12:
+- Renamed `main.py` to `pipeline.py`, as it now covers splitting, rendering, validation and saving to the database. Earlier entries above still refer to it by its old name.
+- Added a login screen that asks for a username only, with its own wrapper in `App.css`. The username is not a password, and only decides whose classes are shown.
+- Each user's classes, including their saved settings, are now stored under their own key (`classes:<username>`) in `localStorage`, so they survive a refresh. This is temporary and will be replaced by the FastAPI server.
+- The last user is remembered on the same device, so they no longer need to log in again after closing the page.
+- Added a logout button, so that a different user can switch accounts. It resets the classes and settings shown, but leaves the stored data untouched.
+- Fixed the classes being saved one step behind. React only applies a state update after the function has finished, so the old list was being saved. Saving and deleting now go through a single `updateClasses` function, which updates the state and `localStorage` from the same new list.
+- Fixed `handleAll`, which was being triggered by every checkbox. It now only runs when "All" is ticked, and selects every option, or clears them if everything is already selected.

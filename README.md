@@ -25,7 +25,7 @@ The software is intended to be used through a React web application, so that it 
    - `SKIP_PAGE_ONE` ignores the first page of each PDF, for worksheets that begin with a cover sheet.
    - `patterns` defines the regular expressions that the validator uses to count the questions in each PDF (see "Validation" below).
    - Set `enabled` to `False` for any source that should not be processed.
-5. Run `python main.py`. Every enabled source is processed: question images are written to `images/<worksheet name>/`, each worksheet is validated, and the questions are saved to `questions.db`.
+5. Run `python pipeline.py`. Every enabled source is processed: question images are written to `images/<worksheet name>/`, each worksheet is validated, and the questions are saved to `questions.db`.
 
 ## Validation
 

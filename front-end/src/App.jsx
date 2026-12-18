@@ -2,7 +2,9 @@ import { useState } from 'react';
 import './App.css';
 
 function App() {
-  const additonalOptions = ['Reuse previous questions', 'Exam questions only', 'strict topic-relevant questions']
+  //who's logged in & last user stored
+  const [username, setUsername] = useState(() => localStorage.getItem('lastUser') || '');
+  const [nameInput, setNameInput] = useState(''); // being typed
   // list of chosen options and updater function
   const [subject, setSubject] = useState('');
   const [qualification, setQualification] = useState('');
@@ -10,7 +12,10 @@ function App() {
   const [topicCategory, setTopicCategory] = useState([]);
   const [topics, setTopics] = useState([]);
   const [chosenOptions, setChosenOptions] = useState([])
-  const [classes, setClasses] = useState([]);
+  const [classes, setClasses] = useState(() => {
+    const saved = localStorage.getItem(`classes:${localStorage.getItem('lastUser')}`);
+    return JSON.parse(saved) || [];
+  });
   const [selectedClass, setSelectedClass] = useState('');
   const [className, setClassName] = useState('');
   const [classNo, setClassNo] = useState('');
@@ -18,6 +23,7 @@ function App() {
 
   const subject_list = ['Maths', 'Physics', 'Chemistry', 'Biology']
   const topic_list = ['All', 'Algebra', 'Geometry', 'Number', 'Statistics', 'Ratio']
+  const additonalOptions = ['Reuse previous questions', 'Exam questions only', 'strict topic-relevant questions']
   const qual_lvl = {
     KS3: ['All', 'Easy', 'Medium', 'Hard'],
     GCSE: ['All', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
@@ -32,6 +38,27 @@ function App() {
   const availableQual_Lvl = qual_lvl[qualification] || [];
   const availableQual_Top = qual_topic[qualification] || [];
 
+
+  const handleLogin = (e) => {
+    // prevents reloading page and losing states
+    e.preventDefault();
+    const name = nameInput.trim().toLowerCase();
+    if (!name) return;
+    setUsername(name);
+    localStorage.setItem('lastUser', name);
+    setClasses(JSON.parse(localStorage.getItem(`classes:${name}`)) || []);
+  }
+
+  const handleLogout = () => {
+    setUsername('');
+    setNameInput('');
+    setClasses([]);
+    setSelectedClass('');
+    setClassName('');
+    setClassNo('');
+    handleClear();   // resets subject, qualification, levels, topics, options
+  };
+
   // Universal toggle function
   const handleToggle = (list, i, set) => {
     // if option is already chosen
@@ -45,8 +72,8 @@ function App() {
       set([...list, i]);
     }
   }
-  const handleAll = (list, set) => {
-    set(list.filter((item) => item !== 'All'));
+  const handleAll = (options, selected, set) => {
+    set(selected.length === options.length ? [] : options);
   };
   const handleClear = () => {
     setSubject("");
@@ -56,21 +83,29 @@ function App() {
     setTopics([]);
     setChosenOptions([]);
   }
+
+  // replaces setClasses + localStorage 
+  const updateClasses = (newClasses) => {
+    setClasses(newClasses);
+    localStorage.setItem(`classes:${username}`, JSON.stringify(newClasses));
+  };
+
   const handleClassSave = () => {
     // || is OR
     if (!className.trim() || !classNo.trim()) return;
     const newClass = { id: Date.now(), className, classNo, subject, qualification, levels, topicCategory, topics, options: chosenOptions }
-    setClasses([...classes, newClass]);
+    updateClasses([...classes, newClass]);
     setSelectedClass(String(newClass.id));
     setClassName('');
     setClassNo('');
   };
 
   const handleClassDelete = () => {
-    setClasses(classes.filter((c) => String(c.id) !== selectedClass));
+    updateClasses(classes.filter((c) => String(c.id) !== selectedClass));
     setSelectedClass('');
     handleClear();
   }
+
 
   const handleClassChange = (e) => {
     const id = e.target.value;
@@ -89,12 +124,25 @@ function App() {
   const handleSavebutton = () => { }
   const handlePrintbutton = () => { }
 
+  if (!username) {
+    return (
+      <div className="login-wrapper">
+        {/* form contains inputs that are submitted together */}
+        <form onSubmit={handleLogin} >
+          <input value={nameInput} onChange={(e) => setNameInput(e.target.value)} placeholder='Username:' />
+          <button>Log in</button>
+        </form>
+        <p>*Username just stores your class specific settings</p>
+      </div>
+    );
+  }
   return (
     <div className="app-wrapper">
       <h1>QuestionBank Forge</h1>
       <p> This web app splits and remixs worksheets, which allows you to customise to students needs</p>
       <div className="content-row">
         <aside className="left-sidebar">
+          <p>User: {username}</p>
           <input value={className} type="text" placeholder='Enter new class here:'
             onChange={(e) => setClassName(e.target.value)}></input>
           <input value={classNo} type="number" placeholder='How many in the class:'
@@ -106,6 +154,7 @@ function App() {
               <option key={c.id} value={c.id}>{c.className}</option>))}
           </select>
           <button onClick={handleClassDelete} disabled={!selectedClass} style={{ fontSize: "20px" }}>Delete Class</button>
+          <button onClick={handleLogout} style={{ fontSize: "20px", marginTop: "250px" }}>Logout</button>
         </aside>
         <main className="main-area">
           <p> Subject?  {subject}</p>
@@ -133,8 +182,8 @@ function App() {
                   <input type="checkbox"
                     checked={levels.includes(lvl)}
                     onChange={() => {
-                      handleToggle(levels, lvl, setLevels);
-                      handleAll(availableQual_Lvl, setLevels);
+                      if (lvl === 'All') handleAll(availableQual_Lvl, levels, setLevels);
+                      else handleToggle(levels, lvl, setLevels);
                     }} />
                   <span>{lvl}</span>
                 </label>
@@ -150,8 +199,8 @@ function App() {
                   <input type="checkbox"
                     checked={topicCategory.includes(item)}
                     onChange={() => {
-                      handleToggle(topicCategory, item, setTopicCategory);
-                      handleAll(topic_list, setTopicCategory);
+                      if (item === 'All') handleAll(topic_list, topicCategory, setTopicCategory);
+                      else handleToggle(topicCategory, item, setTopicCategory);
                     }} />
                   <span>{item}</span>
                 </label>
@@ -166,8 +215,8 @@ function App() {
                   <input type="checkbox"
                     checked={topics.includes(top)}
                     onChange={() => {
-                      handleToggle(topics, top, setTopics);
-                      handleAll(availableQual_Top, setTopics);
+                      if (top === 'All') handleAll(availableQual_Top, topics, setTopics);
+                      else handleToggle(topics, top, setTopics);
                     }} />
                   <span>{top}</span>
                 </label>

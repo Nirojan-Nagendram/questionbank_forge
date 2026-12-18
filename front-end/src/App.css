@@ -1,8 +1,42 @@
+.login-wrapper {
+  display: flex;
+  flex-direction: column;
+  margin-top: 200px;
+
+  input {
+    background-color: rgb(220, 243, 247);
+    border: 1px solid rgb(255, 255, 255);
+    font-size: 20px;
+    color: rgb(0, 0, 0);
+    border-radius: 5px;
+  }
+
+  button {
+    background-color: rgb(109, 13, 6);
+    border: 1px solid rgb(228, 7, 7);
+    font-size: 20px;
+    color: rgb(255, 255, 255);
+    border-radius: 10px;
+  }
+
+  p {
+    color: white;
+    padding: 10px;
+    font-size: 15px;
+  }
+}
+
+
 .app-wrapper {
   display: flex;
   flex-direction: column;
   /* Stacks <h1> on top of .content-row */
   height: 100vh;
+
+  p {
+    color: white;
+    font-size: 15px;
+  }
 
   button {
     width: 200px;

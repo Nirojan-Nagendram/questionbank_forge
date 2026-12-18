@@ -3,7 +3,7 @@ Worksheet sources and their layout settings. Copy this file to utility.py and ed
 Add one entry to SOURCES per worksheet type, and measure the values for your own
 PDFs (helpers.print_page_details prints each word's position).
 
-enabled          : set to False to skip this source when running main.py
+enabled          : set to False to skip this source when running pipeline.py
 root             : folder searched (including subfolders) for PDFs
 header cutoff    : how far down from the top to ignore (0 = nothing)
 footer cutoff    : how far up from the bottom to cut off
